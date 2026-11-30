@@ -145,18 +145,26 @@
                   <th>Action Taken</th>
                   <th>Cost</th>
                   <th>Mechanic</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {% for row in m_records %}
-                <tr>
-                  <td>{{ row[1] or '-' }}</td>
-                  <td>{{ row[2] or '-' }}</td>
-                  <td><strong>{{ row[3] }}</strong></td>
-                  <td>{{ row[4] }}</td>
-                  <td>{{ row[5] }}</td>
-                  <td>₱{{ row[6] }}</td>
-                  <td>{{ row[7] }}</td>
+                <tr id="m-row-{{ row[0] }}">
+                  <td class="m-repair_start">{{ row[1] or '-' }}</td>
+                  <td class="m-repair_end">{{ row[2] or '-' }}</td>
+                  <td class="m-vehicle"><strong>{{ row[3] }}</strong></td>
+                  <td class="m-problem">{{ row[4] }}</td>
+                  <td class="m-action_taken">{{ row[5] }}</td>
+                  <td class="m-cost">₱{{ row[6] }}</td>
+                  <td class="m-mechanic">{{ row[7] }}</td>
+                  <td>
+                    <div class="action-buttons">
+                      <button type="button" id="m-edit-{{ row[0] }}" class="btn-edit" onclick="editMRow({{ row[0] }})">Edit</button>
+                      <button type="button" id="m-upd-{{ row[0] }}" style="display: none;" onclick="updateMRow({{ row[0] }})">Save</button>
+                      <button type="button" id="m-cancel-{{ row[0] }}" style="display: none;" onclick="cancelMEdit({{ row[0] }})">Cancel</button>
+                    </div>
+                  </td>
                 </tr>
                 {% endfor %}
               </tbody>
@@ -206,16 +214,24 @@
                   <th>KM</th>
                   <th>Oil (L)</th>
                   <th>Next PMS</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {% for row in p_records %}
-                <tr>
-                  <td><strong>{{ row[1] }}</strong></td>
-                  <td>{{ row[2] }}</td>
-                  <td>{{ row[3] }}km</td>
-                  <td>{{ row[4] }}L</td>
-                  <td>{{ row[5] }}</td>
+                <tr id="p-row-{{ row[0] }}">
+                  <td class="p-vehicle"><strong>{{ row[1] }}</strong></td>
+                  <td class="p-last" data-date="{{ row[2] }}">{{ row[2] }}</td>
+                  <td class="p-km">{{ row[3] }}km</td>
+                  <td class="p-oil">{{ row[4] }}L</td>
+                  <td class="p-next" data-date="{{ row[5] }}">{{ row[5] }}</td>
+                  <td>
+                    <div class="action-buttons">
+                      <button type="button" class="btn-edit" onclick="editPMS({{ row[0] }})">Edit</button>
+                      <button type="button" id="p-upd-{{ row[0] }}" style="display: none;" onclick="updatePMS({{ row[0] }})">Save</button>
+                      <button type="button" id="p-cancel-{{ row[0] }}" style="display: none;" onclick="cancelPMS({{ row[0] }})">Cancel</button>
+                    </div>
+                  </td>
                 </tr>
                 {% endfor %}
               </tbody>
