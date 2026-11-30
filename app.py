@@ -4982,48 +4982,30 @@ def user_profile():
 
     if request.method == "POST":
 
-        address = request.form.get("address")
         contact_number = request.form.get("contact_number")
         company_position = request.form.get("company_position", "").strip()
         requesting_office = request.form.get("requesting_office", "").strip()
-        emergency_contact_person = request.form.get("emergency_contact_person")
-        relationship = request.form.get("relationship")
-        emergency_contact_number = request.form.get("emergency_contact_number")
 
         if not contact_number.isdigit() or len(contact_number) != 11:
             flash("Contact number must contain exactly 11 digits.")
             return redirect(url_for("user_profile"))
 
-        if not emergency_contact_number.isdigit() or len(emergency_contact_number) != 11:
-            flash("Emergency contact number must contain exactly 11 digits.")
-            return redirect(url_for("user_profile"))
 
         if not contact_number.startswith("09"):
             flash("Contact number must start with 09.")
             return redirect(url_for("user_profile"))
 
-        if not emergency_contact_number.startswith("09"):
-            flash("Emergency contact number must start with 09.")
-            return redirect(url_for("user_profile"))   
 
 
         cursor.execute("""
             UPDATE users
             SET
-                address = %s,
                 contact_number = %s,
-                emergency_contact_person = %s,
-                relationship = %s,
-                emergency_contact_number = %s,
                 company_position = %s,
                 requesting_office = %s
             WHERE id = %s
         """, (
-            address,
             contact_number,
-            emergency_contact_person,
-            relationship,
-            emergency_contact_number,
             company_position,
             requesting_office,
             user_id
