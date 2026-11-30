@@ -161,8 +161,8 @@
                   <td>
                     <div class="action-buttons">
                       <button type="button" id="m-edit-{{ row[0] }}" class="btn-edit" onclick="editMRow({{ row[0] }})">Edit</button>
-                      <button type="button" id="m-upd-{{ row[0] }}" style="display: none;" onclick="updateMRow({{ row[0] }})">Save</button>
-                      <button type="button" id="m-cancel-{{ row[0] }}" style="display: none;" onclick="cancelMEdit({{ row[0] }})">Cancel</button>
+                      <button type="button" id="m-upd-{{ row[0] }}" style="display: none;" class="btn-update" onclick="updateMRow({{ row[0] }})">Save</button>
+                      <button type="button" id="m-cancel-{{ row[0] }}" style="display: none;" class="btn-cancel" onclick="cancelMEdit({{ row[0] }})">Cancel</button>
                     </div>
                   </td>
                 </tr>
@@ -228,8 +228,8 @@
                   <td>
                     <div class="action-buttons">
                       <button type="button" class="btn-edit" onclick="editPMS({{ row[0] }})">Edit</button>
-                      <button type="button" id="p-upd-{{ row[0] }}" style="display: none;" onclick="updatePMS({{ row[0] }})">Save</button>
-                      <button type="button" id="p-cancel-{{ row[0] }}" style="display: none;" onclick="cancelPMS({{ row[0] }})">Cancel</button>
+                      <button type="button" class="btn-update" id="p-upd-{{ row[0] }}" style="display: none;" onclick="updatePMS({{ row[0] }})">Save</button>
+                      <button type="button" class="btn-cancel" id="p-cancel-{{ row[0] }}" style="display: none;" onclick="cancelPMS({{ row[0] }})">Cancel</button>
                     </div>
                   </td>
                 </tr>
