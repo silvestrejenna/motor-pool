@@ -952,7 +952,9 @@ def gas_rfid():
 
             # FIX: Added double quotes to "gasRfid_id" and fixed plate_number
             record_query = """
-                SELECT f.*, v.plate_number
+                SELECT DISTINCT ON (f."gasRfid_id")
+                    f.*,
+                    v.plate_number
                 FROM gas_rfid f
                 LEFT JOIN vehicle v ON f.v_name = v.name
                 WHERE f.is_deleted = FALSE
