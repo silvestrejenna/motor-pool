@@ -1369,7 +1369,7 @@ def maintenance_pms():
         vehicle_clause, vehicle_params = build_equals_clause("vehicle_name", m_vehicle)
         maintenance_query += vehicle_clause
         maintenance_params.extend(vehicle_params)
-        maintenance_query += " ORDER BY repair_start DESC NULLS LAST, id DESC"
+        maintenance_query += " ORDER BY created_at DESC NULLS LAST, id DESC"
 
         cur.execute(maintenance_query, maintenance_params)
         m_records = cur.fetchall()

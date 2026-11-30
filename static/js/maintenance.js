@@ -105,8 +105,7 @@ function editMRow(id) {
   mechanic.innerHTML = `<input type="text" id="m-mechanic-${id}" value="${mechanic.innerText.trim()}">`;
 
   // 🔴 UI STATE FIX
-  row.querySelector(".btn-edit").style.display = "none";
-
+  document.querySelector(`#m-edit-${id}`).style.display = "none";
   document.getElementById(`m-upd-${id}`).style.display = "inline-block";
   document.getElementById(`m-cancel-${id}`).style.display = "inline-block";
 }
