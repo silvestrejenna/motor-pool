@@ -1337,10 +1337,17 @@ def maintenance_pms():
         vehicles = cur.fetchall()
         
         # 2. Fetch Maintenance Logs (Matches your 'maintenance_log' Supabase table)
-        maintenance_query = "SELECT * FROM maintenance_log WHERE is_deleted = FALSE"
+        maintenance_query = """SELECT id,
+                repair_start,
+                repair_end,
+                vehicle_name,
+                problem,
+                action_taken,
+                cost,
+                mechanic FROM maintenance_log WHERE is_deleted = FALSE"""
         maintenance_params = []
         search_clause, search_params = build_search_clause(
-            ["date", "vehicle_name", "problem", "action_taken", "cost", "mechanic"],
+            ["repair_start", "repair_end", "vehicle_name", "problem", "action_taken", "cost", "mechanic"],
             m_search,
         )
         maintenance_query += search_clause
@@ -1348,7 +1355,7 @@ def maintenance_pms():
         vehicle_clause, vehicle_params = build_equals_clause("vehicle_name", m_vehicle)
         maintenance_query += vehicle_clause
         maintenance_params.extend(vehicle_params)
-        maintenance_query += " ORDER BY date DESC"
+        maintenance_query += " ORDER BY repair_start DESC NULLS LAST, id DESC"
 
         cur.execute(maintenance_query, maintenance_params)
         m_records = cur.fetchall()
@@ -1374,7 +1381,7 @@ def maintenance_pms():
         cur.execute("""
             SELECT
                 COALESCE(SUM(cost), 0) AS total_m_cost,
-                COUNT(*) FILTER (WHERE date >= date_trunc('month', CURRENT_DATE)) AS m_count
+                COUNT(*) FILTER (WHERE repair_start >= date_trunc('month', CURRENT_DATE)) AS m_count
             FROM maintenance_log
         """)
         row = cur.fetchone()
@@ -1409,7 +1416,8 @@ def maintenance_pms():
 @role_required('Admin')
 def add_maintenance():
     # Mapping HTML form names to your Supabase columns
-    date = request.form.get('date')
+    repair_start = request.form.get('repair_start') or None
+    repair_end = request.form.get('repair_end') or None
     v_name = request.form.get('vehicle_name') # Matches your column 'vehicle_name'
     prob = request.form.get('problem')
     action = request.form.get('action_taken')
@@ -1418,9 +1426,9 @@ def add_maintenance():
 
     conn = get_db_connection()
     cur = conn.cursor()
-    cur.execute('''INSERT INTO maintenance_log (date, vehicle_name, problem, action_taken, cost, mechanic) 
-                    VALUES (%s, %s, %s, %s, %s, %s)''', 
-                (date, v_name, prob, action, cost, mech))
+    cur.execute('''INSERT INTO maintenance_log (repair_start, repair_end, vehicle_name, problem, action_taken, cost, mechanic) 
+                    VALUES (%s, %s, %s, %s, %s, %s, %s)''', 
+                (repair_start, repair_end, v_name, prob, action, cost, mech))
     conn.commit()
     log_action(
         session.get('user_id'),
@@ -1430,7 +1438,8 @@ def add_maintenance():
         None,
         old_data=None,
         new_data={
-            'date': date,
+            'repair_start': repair_start,
+            'repair_end': repair_end,
             'vehicle_name': v_name,
             'problem': prob,
             'action_taken': action,
@@ -1445,7 +1454,8 @@ def add_maintenance():
 @app.route('/update_maintenance/<int:id>', methods=['POST'])
 @role_required('Admin')
 def update_maintenance(id):
-    date = request.form.get('date')
+    repair_start = request.form.get('repair_start') or None
+    repair_end = request.form.get('repair_end') or None
     vehicle = request.form.get('vehicle')          # ✅ MATCH JS
     problem = request.form.get('problem')
     action_taken = request.form.get('action_taken')
@@ -1461,7 +1471,8 @@ def update_maintenance(id):
         cur.execute("""
             UPDATE maintenance_log
             SET
-                date = %s,
+                repair_start = %s,
+                repair_end = %s,
                 vehicle_name = %s,
                 problem = %s,
                 action_taken = %s,
@@ -1469,7 +1480,8 @@ def update_maintenance(id):
                 mechanic = %s
             WHERE id = %s
         """, (
-            date,
+            repair_start,
+            repair_end,
             vehicle,
             problem,
             action_taken,
@@ -1486,7 +1498,8 @@ def update_maintenance(id):
             id,
             old_data=old_data,
             new_data={
-                'date': date,
+                'repair_start': repair_start,
+                'repair_end': repair_end,
                 'vehicle_name': vehicle,
                 'problem': problem,
                 'action_taken': action_taken,

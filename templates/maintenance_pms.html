@@ -138,7 +138,8 @@
             <table>
               <thead>
                 <tr>
-                  <th>Date</th>
+                  <th>Start Date</th>
+                  <th>Date of Completion</th>
                   <th>Vehicle</th>
                   <th>Problem</th>
                   <th>Action Taken</th>
@@ -149,12 +150,13 @@
               <tbody>
                 {% for row in m_records %}
                 <tr>
-                  <td>{{ row[1] }}</td>
-                  <td><strong>{{ row[2] }}</strong></td>
-                  <td>{{ row[3] }}</td>
+                  <td>{{ row[1] or '-' }}</td>
+                  <td>{{ row[2] or '-' }}</td>
+                  <td><strong>{{ row[3] }}</strong></td>
                   <td>{{ row[4] }}</td>
-                  <td>₱{{ row[5] }}</td>
-                  <td>{{ row[6] }}</td>
+                  <td>{{ row[5] }}</td>
+                  <td>₱{{ row[6] }}</td>
+                  <td>{{ row[7] }}</td>
                 </tr>
                 {% endfor %}
               </tbody>
@@ -227,7 +229,10 @@
           <span class="icon" class="close-btn" onclick="toggleMainModal()">&times;</span>
           <h2>New Maintenance Record</h2>
           <form action="/add_maintenance" method="POST">
-            <input type="date" name="date" required />
+            <label>Start Date of Repair</label>
+            <input type="date" name="repair_start" required />
+            <label>Date of Completion</label>
+            <input type="date" name="repair_end" />
             <select name="vehicle_name" required>
               <option value="" disabled selected>Select Vehicle</option>
               {% for v in vehicles %}
