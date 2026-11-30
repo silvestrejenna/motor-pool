@@ -469,13 +469,14 @@ def inventory():
         vehicle_statuses = [row[0] for row in cur.fetchall()]
 
         vehicle_query = """
-            SELECT vehicle_id, name, plate_number, passengers, type, status, mileage
+            SELECT vehicle_id, name, plate_number, rfid_easytrip,
+                rfid_autosweep, passengers, type, status, mileage, date_acquired
             FROM vehicle
             WHERE is_deleted = FALSE
         """
         vehicle_params = []
         search_clause, search_params = build_search_clause(
-            ["name", "plate_number", "passengers", "type", "status", "mileage"],
+            ["name", "plate_number", "rfid_easytrip", "rfid_autosweep","passengers", "type", "status", "mileage"],
             vehicle_search,
         )
         vehicle_query += search_clause
@@ -603,18 +604,21 @@ def inventory():
 def add_vehicle():
     name = request.form['name']
     plate_number = request.form['plate_number']
+    rfid_easytrip = request.form.get('rfid_easytrip') or None
+    rfid_autosweep = request.form.get('rfid_autosweep') or None
     passengers = request.form.get('passengers')
     type = request.form['type']
     status = request.form['status']
     mileage = request.form['mileage']
+    date_acquired = request.form.get('date_acquired') or None
 
     conn = get_db_connection()
     if conn:
         cur = conn.cursor()
         cur.execute("""
-            INSERT INTO vehicle (name, plate_number, passengers, type, status, mileage)
-            VALUES (%s, %s, %s, %s, %s, %s)
-        """, (name, plate_number, passengers, type, status, mileage))
+            INSERT INTO vehicle (name, plate_number, rfid_easytrip, rfid_autosweep, passengers, type, status, mileage, date_acquired)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+        """, (name, plate_number, rfid_easytrip, rfid_autosweep, passengers, type, status, mileage, date_acquired))
         conn.commit()
         cur.close()
         conn.close()
@@ -629,10 +633,13 @@ def add_vehicle():
             new_data={
                 'name': name,
                 'plate_number': plate_number,
+                'rfid_easytrip': rfid_easytrip,
+                'rfid_autosweep': rfid_autosweep,
                 'passengers': passengers,
                 'type': type,
                 'status': status,
                 'mileage': mileage,
+                'date_acquired': date_acquired,
             }
         )
 
@@ -680,9 +687,12 @@ def delete_vehicle(id):
 def update_vehicle(id):
     name = request.form.get('name')
     plate = request.form.get('plate')
+    rfid_easytrip = request.form.get('rfid_easytrip') or None
+    rfid_autosweep = request.form.get('rfid_autosweep') or None
     passengers = request.form.get('passengers')
     v_type = request.form.get('type')
     status = request.form.get('status')
+    date_acquired = request.form.get('date_acquired') or None
     
     passengers_raw = request.form.get('passengers')
     try:
@@ -705,9 +715,10 @@ def update_vehicle(id):
             old_data = fetch_one_as_dict(cur)
             cur.execute("""
                 UPDATE vehicle 
-                SET name=%s, plate_number=%s, passengers=%s, type=%s, status=%s, mileage=%s 
+                SET name=%s, plate_number=%s, rfid_easytrip=%s,
+                    rfid_autosweep=%s, passengers=%s, type=%s, status=%s, mileage=%s, date_acquired=%s
                 WHERE vehicle_id=%s
-            """, (name, plate, passengers, v_type, status, mileage, id))
+            """, (name, plate, rfid_easytrip, rfid_autosweep, passengers, v_type, status, mileage, date_acquired, id))
             conn.commit()
             log_action(
                 session.get('user_id'),
@@ -719,10 +730,13 @@ def update_vehicle(id):
                 new_data={
                     'name': name,
                     'plate_number': plate,
+                    'rfid_easytrip': rfid_easytrip,
+                    'rfid_autosweep': rfid_autosweep,
                     'passengers': passengers,
                     'type': v_type,
                     'status': status,
                     'mileage': mileage,
+                    'date_acquired': date_acquired,
                 }
             )
             cur.close()
@@ -1337,10 +1351,17 @@ def maintenance_pms():
         vehicles = cur.fetchall()
         
         # 2. Fetch Maintenance Logs (Matches your 'maintenance_log' Supabase table)
-        maintenance_query = "SELECT * FROM maintenance_log WHERE is_deleted = FALSE"
+        maintenance_query = """SELECT id,
+                repair_start,
+                repair_end,
+                vehicle_name,
+                problem,
+                action_taken,
+                cost,
+                mechanic FROM maintenance_log WHERE is_deleted = FALSE"""
         maintenance_params = []
         search_clause, search_params = build_search_clause(
-            ["date", "vehicle_name", "problem", "action_taken", "cost", "mechanic"],
+            ["repair_start", "repair_end", "vehicle_name", "problem", "action_taken", "cost", "mechanic"],
             m_search,
         )
         maintenance_query += search_clause
@@ -1348,7 +1369,7 @@ def maintenance_pms():
         vehicle_clause, vehicle_params = build_equals_clause("vehicle_name", m_vehicle)
         maintenance_query += vehicle_clause
         maintenance_params.extend(vehicle_params)
-        maintenance_query += " ORDER BY date DESC"
+        maintenance_query += " ORDER BY repair_start DESC NULLS LAST, id DESC"
 
         cur.execute(maintenance_query, maintenance_params)
         m_records = cur.fetchall()
@@ -1374,7 +1395,7 @@ def maintenance_pms():
         cur.execute("""
             SELECT
                 COALESCE(SUM(cost), 0) AS total_m_cost,
-                COUNT(*) FILTER (WHERE date >= date_trunc('month', CURRENT_DATE)) AS m_count
+                COUNT(*) FILTER (WHERE repair_start >= date_trunc('month', CURRENT_DATE)) AS m_count
             FROM maintenance_log
         """)
         row = cur.fetchone()
@@ -1409,7 +1430,8 @@ def maintenance_pms():
 @role_required('Admin')
 def add_maintenance():
     # Mapping HTML form names to your Supabase columns
-    date = request.form.get('date')
+    repair_start = request.form.get('repair_start') or None
+    repair_end = request.form.get('repair_end') or None
     v_name = request.form.get('vehicle_name') # Matches your column 'vehicle_name'
     prob = request.form.get('problem')
     action = request.form.get('action_taken')
@@ -1418,9 +1440,9 @@ def add_maintenance():
 
     conn = get_db_connection()
     cur = conn.cursor()
-    cur.execute('''INSERT INTO maintenance_log (date, vehicle_name, problem, action_taken, cost, mechanic) 
-                    VALUES (%s, %s, %s, %s, %s, %s)''', 
-                (date, v_name, prob, action, cost, mech))
+    cur.execute('''INSERT INTO maintenance_log (repair_start, repair_end, vehicle_name, problem, action_taken, cost, mechanic) 
+                    VALUES (%s, %s, %s, %s, %s, %s, %s)''', 
+                (repair_start, repair_end, v_name, prob, action, cost, mech))
     conn.commit()
     log_action(
         session.get('user_id'),
@@ -1430,7 +1452,8 @@ def add_maintenance():
         None,
         old_data=None,
         new_data={
-            'date': date,
+            'repair_start': repair_start,
+            'repair_end': repair_end,
             'vehicle_name': v_name,
             'problem': prob,
             'action_taken': action,
@@ -1445,7 +1468,8 @@ def add_maintenance():
 @app.route('/update_maintenance/<int:id>', methods=['POST'])
 @role_required('Admin')
 def update_maintenance(id):
-    date = request.form.get('date')
+    repair_start = request.form.get('repair_start') or None
+    repair_end = request.form.get('repair_end') or None
     vehicle = request.form.get('vehicle')          # ✅ MATCH JS
     problem = request.form.get('problem')
     action_taken = request.form.get('action_taken')
@@ -1461,7 +1485,8 @@ def update_maintenance(id):
         cur.execute("""
             UPDATE maintenance_log
             SET
-                date = %s,
+                repair_start = %s,
+                repair_end = %s,
                 vehicle_name = %s,
                 problem = %s,
                 action_taken = %s,
@@ -1469,7 +1494,8 @@ def update_maintenance(id):
                 mechanic = %s
             WHERE id = %s
         """, (
-            date,
+            repair_start,
+            repair_end,
             vehicle,
             problem,
             action_taken,
@@ -1486,7 +1512,8 @@ def update_maintenance(id):
             id,
             old_data=old_data,
             new_data={
-                'date': date,
+                'repair_start': repair_start,
+                'repair_end': repair_end,
                 'vehicle_name': vehicle,
                 'problem': problem,
                 'action_taken': action_taken,
@@ -3784,10 +3811,7 @@ def admin_requests():
             vr.status,  
             vr.vr_file,
             vr.cnav_file,
-            vr.contact_number,
-            vr.emergency_contact_person,
-            vr.relationship,
-            vr.emergency_contact_number
+            vr.contact_number
         FROM vehicle_requests vr
         JOIN users u ON vr.user_id = u.id
         ORDER BY vr.created_at DESC
@@ -3990,7 +4014,7 @@ def req_details(req_id):
 
 
         # 🔄 Redirect after success
-        return redirect(url_for("req_details", vehicle_name=vehicle_name, req_id=req_id))
+        return redirect(url_for("admin_trip_tickets"))
 
     # =========================
     # GET: Load Page
@@ -4068,7 +4092,9 @@ def generate_trip_ticket(req_id):
             u.full_name,
             tt.driver_name,
             v.name AS vehicle_name,
-            v.plate_number
+            v.plate_number,
+            v.rfid_easytrip,
+            v.rfid_autosweep
         FROM vehicle_requests vr
         LEFT JOIN trip_tickets tt ON tt.request_id = vr.id 
         JOIN users u ON vr.user_id = u.id
@@ -4084,6 +4110,16 @@ def generate_trip_ticket(req_id):
 
     if not data:
         return "No trip ticket data found", 404
+
+    easytrip = (data.get("rfid_easytrip") or "").strip()
+    autosweep = (data.get("rfid_autosweep") or "").strip()
+
+    rfid_parts = []
+    if easytrip:
+        rfid_parts.append(f"EasyTrip: {easytrip}")
+    if autosweep:
+        rfid_parts.append(f"Autosweep: {autosweep}")
+    rfid_info = " / ".join(rfid_parts) if rfid_parts else "N/A"
 
     # ✅ ALWAYS USE UUID (request_id)
     filename = f"trip_ticket_{data['request_id']}.docx"
@@ -4122,6 +4158,8 @@ def generate_trip_ticket(req_id):
                     cell.text = cell.text.replace("{{destination}}", data["destination"])
                 if "{{start_date}}" in cell.text:
                     cell.text = cell.text.replace("{{start_date}}", str(data["start_date"]))
+                if "{{rfid_info}}" in cell.text:
+                    cell.text = cell.text.replace("{{rfid_info}}", rfid_info)
     try:
         doc.save(filepath)
         print("✅ FILE SAVED:", filepath)
@@ -4955,48 +4993,30 @@ def user_profile():
 
     if request.method == "POST":
 
-        address = request.form.get("address")
         contact_number = request.form.get("contact_number")
         company_position = request.form.get("company_position", "").strip()
         requesting_office = request.form.get("requesting_office", "").strip()
-        emergency_contact_person = request.form.get("emergency_contact_person")
-        relationship = request.form.get("relationship")
-        emergency_contact_number = request.form.get("emergency_contact_number")
 
         if not contact_number.isdigit() or len(contact_number) != 11:
             flash("Contact number must contain exactly 11 digits.")
             return redirect(url_for("user_profile"))
 
-        if not emergency_contact_number.isdigit() or len(emergency_contact_number) != 11:
-            flash("Emergency contact number must contain exactly 11 digits.")
-            return redirect(url_for("user_profile"))
 
         if not contact_number.startswith("09"):
             flash("Contact number must start with 09.")
             return redirect(url_for("user_profile"))
 
-        if not emergency_contact_number.startswith("09"):
-            flash("Emergency contact number must start with 09.")
-            return redirect(url_for("user_profile"))   
 
 
         cursor.execute("""
             UPDATE users
             SET
-                address = %s,
                 contact_number = %s,
-                emergency_contact_person = %s,
-                relationship = %s,
-                emergency_contact_number = %s,
                 company_position = %s,
                 requesting_office = %s
             WHERE id = %s
         """, (
-            address,
             contact_number,
-            emergency_contact_person,
-            relationship,
-            emergency_contact_number,
             company_position,
             requesting_office,
             user_id

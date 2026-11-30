@@ -6,40 +6,64 @@ function editRow(id) {
 
   const nameCell = row.querySelector(".v-name");
   const plate = row.querySelector(".v-plate");
+  const easytrip = row.querySelector(".v-easytrip");
+  const autosweep = row.querySelector(".v-autosweep");
   const passenger = row.querySelector(".v-passenger");
   const type = row.querySelector(".v-type");
   const status = row.querySelector(".v-status");
   const mileage = row.querySelector(".v-mileage");
+  const dateAcquired = row.querySelector(".v-date-acquired");
 
-  // Transform text into inputs
-  // We use .trim() to ensure no accidental whitespace is carried over
-  nameCell.innerHTML = `<input type="text" id="edit-name-${id}" value="${nameCell.textContent.trim()}" style="width:100%">`;
-  plate.innerHTML = `<input type="text" id="edit-plate-${id}" value="${plate.textContent.trim()}" style="width:80px">`;
-  passenger.innerHTML = `<input type="number" id="edit-passenger-${id}" value="${passenger.textContent.trim()}" style="width:70px">`;
-  type.innerHTML = `<input type="text" id="edit-type-${id}" value="${type.textContent.trim()}" style="width:80px">`;
+  const cleanVal = (el) => {
+    if (!el) return "";
+    const txt = el.textContent.trim();
+    return txt === "-" || txt.toLowerCase() === "none" ? "" : txt;
+  };
 
-  // Status handling
-  const statusText = status.textContent.trim();
-  status.parentElement.innerHTML = `<input type="text" id="edit-status-${id}" value="${statusText}" style="width:80px">`;
+  nameCell.innerHTML = `<input type="text" id="edit-name-${id}" value="${cleanVal(nameCell)}" style="width:130px">`;
+  plate.innerHTML = `<input type="text" id="edit-plate-${id}" value="${cleanVal(plate)}" style="width:85px">`;
+  if (easytrip) {
+    easytrip.innerHTML = `<input type="text" id="edit-rfid_easytrip-${id}" value="${cleanVal(easytrip)}" style="width:82px">`;
+  }
+  if (autosweep) {
+    autosweep.innerHTML = `<input type="text" id="edit-rfid_autosweep-${id}" value="${cleanVal(autosweep)}" style="width:82px">`;
+  }
+  passenger.innerHTML = `<input type="number" id="edit-passenger-${id}" value="${cleanVal(passenger)}" style="width:60px">`;
+  type.innerHTML = `<input type="text" id="edit-type-${id}" value="${cleanVal(type)}" style="width:85px">`;
 
-  // Mileage handling (remove " km" to get the number)
-  const mileageValue = parseInt(mileage.innerText) || 0;
+  if (status) {
+    const statusText = cleanVal(status);
+    status.parentElement.innerHTML = `<input type="text" id="edit-status-${id}" value="${statusText}" style="width:80px">`;
+  }
+
+  const mileageValue = parseInt(mileage.innerText, 10) || 0;
   mileage.innerHTML = `<input type="number" id="edit-mileage-${id}" value="${mileageValue}" style="width:70px">`;
 
-  // Toggle Buttons
+  if (dateAcquired) {
+    dateAcquired.innerHTML = `<input type="date" id="edit-date_acquired-${id}" value="${cleanVal(dateAcquired)}" style="width:125px">`;
+  }
+
   row.querySelector(".btn-edit").style.display = "none";
   document.getElementById(`upd-${id}`).style.display = "inline-block";
   document.getElementById(`cancel-${id}`).style.display = "inline-block";
 }
 
 function updateRow(id) {
-  // Create a hidden form and submit it to the Flask route
   const form = document.createElement("form");
   form.method = "POST";
   form.action = `/update_vehicle/${id}`;
 
-  // List of fields to collect from the inputs we created in editRow
-  const fields = ["name", "plate", "passenger", "type", "status", "mileage"];
+  const fields = [
+    "name",
+    "plate",
+    "rfid_easytrip",
+    "rfid_autosweep",
+    "passenger",
+    "type",
+    "status",
+    "mileage",
+    "date_acquired",
+  ];
 
   fields.forEach((field) => {
     const inputElement = document.getElementById(`edit-${field}-${id}`);
@@ -55,7 +79,6 @@ function updateRow(id) {
   document.body.appendChild(form);
   form.submit();
 }
-
 async function loadUserProfile() {
   const res = await fetch("/auth/user");
   if (!res.ok) {

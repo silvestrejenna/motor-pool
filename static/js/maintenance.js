@@ -79,14 +79,19 @@ function editMRow(id) {
   const row = document.getElementById(`m-row-${id}`);
   if (!row) return;
 
-  const date = row.querySelector(".m-date");
+  const repairStart = row.querySelector(".m-repair_start");
+  const repairEnd = row.querySelector(".m-repair_end");
   const vehicle = row.querySelector(".m-vehicle");
   const problem = row.querySelector(".m-problem");
   const action = row.querySelector(".m-action_taken");
   const cost = row.querySelector(".m-cost");
   const mechanic = row.querySelector(".m-mechanic");
 
-  date.innerHTML = `<input type="date" id="m-date-${id}" value="${date.innerText.trim()}">`;
+  const startVal = repairStart.innerText.trim() === "-" ? "" : repairStart.innerText.trim();
+  const endVal = repairEnd.innerText.trim() === "-" ? "" : repairEnd.innerText.trim();
+
+  repairStart.innerHTML = `<input type="date" id="m-repair_start-${id}" value="${startVal}">`;
+  repairEnd.innerHTML = `<input type="date" id="m-repair_end-${id}" value="${endVal}">`;
 
   vehicle.innerHTML = `<input type="text" id="m-vehicle-${id}" value="${vehicle.innerText.trim()}">`;
 
@@ -112,7 +117,8 @@ function updateMRow(id) {
   form.action = `/update_maintenance/${id}`;
 
   const fields = [
-    "date",
+    "repair_start",
+    "repair_end",
     "vehicle",
     "problem",
     "action_taken",
