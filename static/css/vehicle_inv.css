@@ -736,3 +736,24 @@ body {
   color: #888;
   font-size: 13px;
 }
+
+.inventory-table td.actions {
+  white-space: nowrap;
+}
+
+.inventory-table .action-buttons {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+
+.inventory-table .action-buttons .btn-edit,
+.inventory-table .action-buttons .btn-update,
+.inventory-table .action-buttons .btn-cancel,
+.inventory-table .action-buttons .btn-delete {
+  padding: 5px 8px;
+  font-size: 12px;
+  line-height: 1.2;
+  white-space: nowrap;
+}

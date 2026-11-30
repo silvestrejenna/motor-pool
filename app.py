@@ -469,13 +469,14 @@ def inventory():
         vehicle_statuses = [row[0] for row in cur.fetchall()]
 
         vehicle_query = """
-            SELECT vehicle_id, name, plate_number, passengers, type, status, mileage
+            SELECT vehicle_id, name, plate_number, rfid_easytrip,
+                rfid_autosweep, passengers, type, status, mileage, date_acquired
             FROM vehicle
             WHERE is_deleted = FALSE
         """
         vehicle_params = []
         search_clause, search_params = build_search_clause(
-            ["name", "plate_number", "passengers", "type", "status", "mileage"],
+            ["name", "plate_number", "rfid_easytrip", "rfid_autosweep","passengers", "type", "status", "mileage"],
             vehicle_search,
         )
         vehicle_query += search_clause
@@ -603,18 +604,21 @@ def inventory():
 def add_vehicle():
     name = request.form['name']
     plate_number = request.form['plate_number']
+    rfid_easytrip = request.form.get('rfid_easytrip') or None
+    rfid_autosweep = request.form.get('rfid_autosweep') or None
     passengers = request.form.get('passengers')
     type = request.form['type']
     status = request.form['status']
     mileage = request.form['mileage']
+    date_acquired = request.form.get('date_acquired') or None
 
     conn = get_db_connection()
     if conn:
         cur = conn.cursor()
         cur.execute("""
-            INSERT INTO vehicle (name, plate_number, passengers, type, status, mileage)
-            VALUES (%s, %s, %s, %s, %s, %s)
-        """, (name, plate_number, passengers, type, status, mileage))
+            INSERT INTO vehicle (name, plate_number, rfid_easytrip, rfid_autosweep, passengers, type, status, mileage, date_acquired)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+        """, (name, plate_number, rfid_easytrip, rfid_autosweep, passengers, type, status, mileage, date_acquired))
         conn.commit()
         cur.close()
         conn.close()
@@ -629,10 +633,13 @@ def add_vehicle():
             new_data={
                 'name': name,
                 'plate_number': plate_number,
+                'rfid_easytrip': rfid_easytrip,
+                'rfid_autosweep': rfid_autosweep,
                 'passengers': passengers,
                 'type': type,
                 'status': status,
                 'mileage': mileage,
+                'date_acquired': date_acquired,
             }
         )
 
@@ -680,9 +687,12 @@ def delete_vehicle(id):
 def update_vehicle(id):
     name = request.form.get('name')
     plate = request.form.get('plate')
+    rfid_easytrip = request.form.get('rfid_easytrip') or None
+    rfid_autosweep = request.form.get('rfid_autosweep') or None
     passengers = request.form.get('passengers')
     v_type = request.form.get('type')
     status = request.form.get('status')
+    date_acquired = request.form.get('date_acquired') or None
     
     passengers_raw = request.form.get('passengers')
     try:
@@ -705,9 +715,10 @@ def update_vehicle(id):
             old_data = fetch_one_as_dict(cur)
             cur.execute("""
                 UPDATE vehicle 
-                SET name=%s, plate_number=%s, passengers=%s, type=%s, status=%s, mileage=%s 
+                SET name=%s, plate_number=%s, rfid_easytrip=%s,
+                    rfid_autosweep=%s, passengers=%s, type=%s, status=%s, mileage=%s, date_acquired=%s
                 WHERE vehicle_id=%s
-            """, (name, plate, passengers, v_type, status, mileage, id))
+            """, (name, plate, rfid_easytrip, rfid_autosweep, passengers, v_type, status, mileage, date_acquired, id))
             conn.commit()
             log_action(
                 session.get('user_id'),
@@ -719,10 +730,13 @@ def update_vehicle(id):
                 new_data={
                     'name': name,
                     'plate_number': plate,
+                    'rfid_easytrip': rfid_easytrip,
+                    'rfid_autosweep': rfid_autosweep,
                     'passengers': passengers,
                     'type': v_type,
                     'status': status,
                     'mileage': mileage,
+                    'date_acquired': date_acquired,
                 }
             )
             cur.close()

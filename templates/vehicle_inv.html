@@ -211,10 +211,13 @@
               <tr>
                 <th>Vehicle Name</th>
                 <th>Plate Number</th>
+                <th>RFID EasyTrip</th>
+                <th>RFID Autosweep</th>
                 <th>Passenger</th>
                 <th>Type</th>
                 <th>Status</th>
                 <th>Mileage</th>
+                <th>Date Acquired</th>
                 <th>Actions</th>
               </tr>
             </thead>
@@ -233,16 +236,17 @@
                 </td>
 
                 <td class="v-plate">{{ vehicle[2] }}</td>
-                <td class="v-passenger">{{ vehicle[3] }}</td>
-                <td class="v-type">{{ vehicle[4] }}</td>
-
+                <td class="v-easytrip">{{ vehicle[3] or '-' }}</td>
+                <td class="v-autosweep">{{ vehicle[4] or '-' }}</td>
+                <td class="v-passenger">{{ vehicle[5] }}</td>
+                <td class="v-type">{{ vehicle[6] }}</td>
                 <td>
-                  <span class="status-pill {{ vehicle[5]|lower }} v-status">
-                    {{ vehicle[5] }}
+                  <span class="status-pill {{ (vehicle[7] or '')|lower }} v-status">
+                    {{ vehicle[7] }}
                   </span>
                 </td>
-
-                <td class="v-mileage">{{ vehicle[6] }} km</td>
+                <td class="v-mileage">{{ vehicle[8] }} km</td>
+                <td class="v-date-acquired">{{ vehicle[9] or '-' }}</td>
 
                 <td class="actions">
                   <div class="action-buttons">
