@@ -4105,6 +4105,7 @@ def generate_trip_ticket(req_id):
 
     data = cur.fetchone()
     print("DATA FROM DB:", data)
+    print("RFID VALUES:", data.get("rfid_easytrip"), data.get("rfid_autosweep"), "->", rfid_info)
     cur.close()
     conn.close()
 
@@ -4148,18 +4149,21 @@ def generate_trip_ticket(req_id):
     for table in doc.tables:
         for row in table.rows:
             for cell in row.cells:
-                if "{{driver_name}}" in cell.text:
-                    cell.text = cell.text.replace("{{driver_name}}", data["driver_name"])
-                if "{{vehicle_name}}" in cell.text:
-                    cell.text = cell.text.replace("{{vehicle_name}}", data["vehicle_name"])
-                if "{{purpose}}" in cell.text:
-                    cell.text = cell.text.replace("{{purpose}}", data["purpose"])
-                if "{{destination}}" in cell.text:
-                    cell.text = cell.text.replace("{{destination}}", data["destination"])
-                if "{{start_date}}" in cell.text:
-                    cell.text = cell.text.replace("{{start_date}}", str(data["start_date"]))
-                if "{{rfid_info}}" in cell.text:
-                    cell.text = cell.text.replace("{{rfid_info}}", rfid_info)
+                for p in cell.paragraphs:
+                    if "{{driver_name}}" in p.text:
+                        p.text = p.text.replace("{{driver_name}}", str(data["driver_name"] or ""))
+                    if "{{vehicle_name}}" in p.text:
+                        p.text = p.text.replace("{{vehicle_name}}", str(data["vehicle_name"] or ""))
+                    if "{{plate_number}}" in p.text:
+                        p.text = p.text.replace("{{plate_number}}", str(data["plate_number"] or ""))
+                    if "{{purpose}}" in p.text:
+                        p.text = p.text.replace("{{purpose}}", str(data["purpose"] or ""))
+                    if "{{destination}}" in p.text:
+                        p.text = p.text.replace("{{destination}}", str(data["destination"] or ""))
+                    if "{{start_date}}" in p.text:
+                        p.text = p.text.replace("{{start_date}}", str(data["start_date"] or ""))
+                    if "{{rfid_info}}" in p.text:
+                        p.text = p.text.replace("{{rfid_info}}", rfid_info)
     try:
         doc.save(filepath)
         print("✅ FILE SAVED:", filepath)
@@ -4321,6 +4325,8 @@ def download_trip(filename):
                 tt.driver_name,
                 v.name AS vehicle_name,
                 v.plate_number,
+                v.rfid_easytrip,
+                v.rfid_autosweep,
                 tt.start_date,
                 tt.end_date,
                 vr.purpose,
@@ -4343,6 +4349,16 @@ def download_trip(filename):
             return f"❌ No data found for request {ticket_id}", 404
 
         prepared_by = data.get("prepared_by", "")
+
+        easytrip = (data.get("rfid_easytrip") or "").strip()
+        autosweep = (data.get("rfid_autosweep") or "").strip()
+
+        rfid_parts = []
+        if easytrip:
+            rfid_parts.append(f"EasyTrip: {easytrip}")
+        if autosweep:
+            rfid_parts.append(f"Autosweep: {autosweep}")
+        rfid_info = " / ".join(rfid_parts) if rfid_parts else "N/A"
 
         cur.close()
         conn.close()
@@ -4390,6 +4406,10 @@ def download_trip(filename):
                         cell.text = cell.text.replace("{{destination}}", str(data["destination"] or ""))
                     if "{{start_date}}" in cell.text:
                         cell.text = cell.text.replace("{{start_date}}", str(data["start_date"] or ""))
+                    if "{{start_date}}" in cell.text:
+                        cell.text = cell.text.replace("{{start_date}}", str(data["start_date"] or ""))
+                    if "{{rfid_info}}" in cell.text:
+                        cell.text = cell.text.replace("{{rfid_info}}", rfid_info)
 
         os.makedirs(directory, exist_ok=True)
         doc.save(filepath)
