@@ -3811,10 +3811,7 @@ def admin_requests():
             vr.status,  
             vr.vr_file,
             vr.cnav_file,
-            vr.contact_number,
-            vr.emergency_contact_person,
-            vr.relationship,
-            vr.emergency_contact_number
+            vr.contact_number
         FROM vehicle_requests vr
         JOIN users u ON vr.user_id = u.id
         ORDER BY vr.created_at DESC
@@ -4017,7 +4014,7 @@ def req_details(req_id):
 
 
         # 🔄 Redirect after success
-        return redirect(url_for("req_details", vehicle_name=vehicle_name, req_id=req_id))
+        return redirect(url_for("admin_trip_tickets"))
 
     # =========================
     # GET: Load Page
@@ -4095,7 +4092,9 @@ def generate_trip_ticket(req_id):
             u.full_name,
             tt.driver_name,
             v.name AS vehicle_name,
-            v.plate_number
+            v.plate_number,
+            v.rfid_easytrip,
+            v.rfid_autosweep
         FROM vehicle_requests vr
         LEFT JOIN trip_tickets tt ON tt.request_id = vr.id 
         JOIN users u ON vr.user_id = u.id
@@ -4111,6 +4110,16 @@ def generate_trip_ticket(req_id):
 
     if not data:
         return "No trip ticket data found", 404
+
+    easytrip = (data.get("rfid_easytrip") or "").strip()
+    autosweep = (data.get("rfid_autosweep") or "").strip()
+
+    rfid_parts = []
+    if easytrip:
+        rfid_parts.append(f"EasyTrip: {easytrip}")
+    if autosweep:
+        rfid_parts.append(f"Autosweep: {autosweep}")
+    rfid_info = " / ".join(rfid_parts) if rfid_parts else "N/A"
 
     # ✅ ALWAYS USE UUID (request_id)
     filename = f"trip_ticket_{data['request_id']}.docx"
@@ -4149,6 +4158,8 @@ def generate_trip_ticket(req_id):
                     cell.text = cell.text.replace("{{destination}}", data["destination"])
                 if "{{start_date}}" in cell.text:
                     cell.text = cell.text.replace("{{start_date}}", str(data["start_date"]))
+                if "{{rfid_info}}" in cell.text:
+                    cell.text = cell.text.replace("{{rfid_info}}", rfid_info)
     try:
         doc.save(filepath)
         print("✅ FILE SAVED:", filepath)
